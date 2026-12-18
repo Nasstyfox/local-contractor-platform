@@ -1,0 +1,115 @@
+Locked to defaults. Here’s the launch roadmap — phased, with deliverables and “done” criteria. I’ve assumed **solo developer, ~20–25 focused hours/week** for the week estimates; if you’re full-time, compress roughly by half.
+
+## One architectural flag before the phases
+Because there is **no card required during the 30-day trial**, the system cannot auto-charge on day 31. So the billing lifecycle becomes:
+
+**Trial (days 1–30, post-verification)** → **day 25/28 reminder emails → contractor adds card + subscribes (R100)** → **active subscription** → *if a recurring charge fails* → **48h grace → `paused` (hidden from search + lead dispatch off)**.
+
+Grace/pause applies to **failed recurring charges**, not to contractors who never subscribe. Contractors who never add a card simply lose visibility at day 31 (status `expired`). I’ll build it that way unless you object.
+
+---
+
+## Phase 0 — Foundation (Week 1)
+**Goal:** repo, environments, and conventions in place so nothing is re-done later.
+
+- Next.js 14+ (App Router) + TypeScript strict, Tailwind, ESLint/Prettier
+- Environments: `local` / `preview` / `production` (Vercel)
+- Supabase project(s) + local CLI + migrations folder
+- Paystack test keys, Resend domain setup, env var matrix
+- Base layout, design tokens, placeholder branding, error/loading states
+- CI: typecheck + lint on PR
+
+**Done when:** deploy to Vercel succeeds, Supabase migrations run from scratch, envs documented.
+
+## Phase 1 — Data model & auth (Week 2)
+- Schema: `profiles`, `contractors`, `contractor_credentials`, `categories`, `suburbs`, `service_requests`, `leads`, `subscriptions`, `payments`, `status_events`, `notifications`, `featured_placements`
+- Roles: `client`, `contractor`, `admin` (Supabase Auth + RLS policies per role)
+- Contractor status enum: `pending_verification → trial → active → expired → paused → rejected`
+- Seed data: ~10 categories, ~20 suburbs
+- Auth flows: contractor signup, client guest request, admin login
+
+**Done when:** RLS tested — a contractor cannot read another contractor’s credentials or payments; admin-only tables locked down.
+
+## Phase 2 — Contractor onboarding + admin verification (Week 3)
+- Multi-step registration: account → business details → trade/categories → service suburbs → credential upload (Supabase Storage, private buckets)
+- Required: ID + trade certificate; optional: insurance
+- Admin verification queue: view documents (signed URLs), approve/reject with reason
+- On approval: trial clock starts, contractor goes live
+- Contractor dashboard: profile edit, subscription status, visibility status
+
+**Done when:** a new contractor can register end-to-end and appear in the directory only after approval.
+
+## Phase 3 — Public directory & search (Week 4)
+- Homepage: category + suburb search, featured/top-rated strip
+- Directory results: filters (category, suburb, verification badge, featured), pagination
+- Contractor profile page: bio, trades, suburbs, credentials badge, inquiry form
+- Featured Pro ranking logic (featured first within suburb, then recency/activity)
+- SEO basics: metadata, sitemap, structured data
+
+**Done when:** only `trial`/`active` contractors are visible; `paused`/`expired` are excluded from search and sitemap.
+
+## Phase 4 — Client inquiry & lead dispatch (Week 5)
+- Guest request form (name, email, phone, category, suburb, description, consent checkbox)
+- Matching engine: all matching active contractors in category + suburb
+- Lead records + email notifications to contractors (Featured Pro first)
+- Contractor inbox in dashboard: lead list, mark contacted / closed
+- Anti-spam: rate limiting, honeypot/Turnstile
+
+**Done when:** a submitted request produces correctly matched leads and emails; paused contractors receive nothing.
+
+## Phase 5 — Billing, trial, grace & pause (Week 6)
+- Paystack plans: `standard-monthly` (R100), `featured-pro-monthly` (R250)
+- Day 25/28 reminder emails with one-click subscribe
+- Card capture → subscription creation; store Paystack customer/subscription refs
+- Webhooks: `charge.success`, `subscription.create`, `subscription.not_enabled`, `invoice.payment_failed` (verify signatures, idempotent handlers)
+- Day-31 expiry job; failed-charge → 48h grace → auto-`paused`
+- Vercel Cron for lifecycle transitions + retry-safe status events
+
+**Done when:** in Paystack test mode you can simulate: subscribe, failed charge, grace notice, auto-pause, and payment-update reactivation.
+
+## Phase 6 — Featured Pro & admin operations (Week 7)
+- Featured Pro add-on purchase/upgrade, placement expiry, top-of-suburb pinning
+- Admin: subscription table, manual pause/override, featured toggle, audit log
+- Revenue view: active subscribers, MRR, churn, featured revenue
+
+**Done when:** admin can override any automated state with an audit trail.
+
+## Phase 7 — Notifications & polish (Week 8)
+- Transactional emails: welcome, verification result, trial reminders, payment failure, pause/reactivation, lead notification
+- In-app notification center
+- Empty states, mobile responsiveness pass, accessibility pass (labels, focus, contrast)
+- Legal pages: POPIA privacy policy, contractor terms, client terms, cookie notice
+
+**Done when:** every lifecycle transition has an email + in-app record; legal pages linked in footer and consent captured at signup.
+
+## Phase 8 — QA, security & launch readiness (Week 9)
+- Test matrix: role × lifecycle state × payment state
+- Security: RLS audit, webhook signature checks, storage policies, rate limits, secrets review
+- Load sanity check on directory/search
+- Backups + restore drill, error monitoring (Sentry), uptime monitoring
+- Paystack **live** keys, production domain, DNS, email domain verification
+
+**Done when:** launch checklist below is fully green.
+
+## Phase 9 — Soft launch (Week 10)
+- Onboard 10–20 real contractors manually (assisted verification)
+- Seed 3–5 launch suburbs with real coverage
+- Monitor first 2 weeks: lead quality, email deliverability, failed payments, support inbox
+- Fix top 5 friction points before paid acquisition
+
+**Launch criteria:** ≥10 verified contractors across ≥3 categories in ≥1 metro, directory search returns results for all seeded suburbs, billing end-to-end verified in live mode with one real R100 charge, and zero open P0/P1 bugs.
+
+---
+
+## Risks to watch
+| Risk | Mitigation |
+|---|---|
+| Empty directory at launch (chicken-and-egg) | Manual contractor recruitment before public launch; Phase 9 |
+| Contractors never add a card at day 30 | Reminders at day 20/25/28 + dashboard banner; track conversion |
+| Paystack webhook reliability | Idempotent handlers + reconciliation cron that re-checks subscription status |
+| POPIA non-compliance | Consent checkboxes, data deletion request path, retention policy |
+| Lead quality complaints | Start with strict suburb+category matching; add “max 3 leads/week” throttle if needed |
+
+**Total:** ~10 weeks part-time / ~5–6 weeks full-time to public launch.
+
+Next step: I’ll produce the **ERD + page/route map + status state machine** as the Phase 1 artifact. Want me to start there, or adjust any phase ordering first?

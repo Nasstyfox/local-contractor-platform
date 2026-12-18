@@ -9,15 +9,14 @@ export async function updateClientDetails(formData: FormData) {
   
   if (!user) return { error: 'Not logged in' }
 
-  const full_name = formData.get('full_name') as string
   const phone = formData.get('phone') as string
   const address = formData.get('address') as string
   const email = formData.get('email') as string
 
-  // 1. Update the profiles table (Name, Phone, Address)
+  // 1. Update the profiles table (Phone, Address)
   const { error: profileError } = await supabase
     .from('profiles')
-    .update({ full_name, phone, address })
+    .update({ phone, address })
     .eq('id', user.id)
 
   if (profileError) {

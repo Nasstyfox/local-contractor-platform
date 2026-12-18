@@ -32,13 +32,14 @@ export default function ProfileForm({ profile, userEmail }: { profile: any, user
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <div>
-          <label className="block text-sm font-bold text-gray-700 mb-1">Full Name</label>
+          <label htmlFor="full_name" className="block text-sm font-bold text-gray-700 mb-1">Full Name</label>
           <input 
-            name="full_name" 
+            id="full_name"
             defaultValue={profile?.full_name || ''} 
-            required 
-            className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" 
+            readOnly
+            className="w-full border border-gray-300 bg-gray-50 text-gray-500 p-3 rounded-lg cursor-not-allowed"
           />
+          <p className="text-xs text-gray-500 mt-1">Your name cannot be changed here.</p>
         </div>
         <div>
           <label className="block text-sm font-bold text-gray-700 mb-1">Email Address</label>

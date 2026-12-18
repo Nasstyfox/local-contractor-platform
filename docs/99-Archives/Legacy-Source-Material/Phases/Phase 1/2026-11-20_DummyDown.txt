@@ -1,0 +1,33 @@
+Welcome to Phase 1: Database Schema & Auth (The Filing Cabinets & The Bouncer)
+Now that the restaurant (the app) is built and open, we need a place to store our data and someone to check IDs at the door.
+
+In Phase 1, we are going to do three main things:
+
+Build the Filing Cabinets (Database Schema): We will write SQL code to create tables for profiles, contractors, categories, suburbs, and service_requests.
+
+Set the Security Rules (Row Level Security - RLS): This is the magic of Supabase. We will write rules that say, "A contractor can only edit their own profile, not someone else's" and "Only an Admin can see pending verification documents."
+
+Set up the Bouncer (Authentication): We will build the login, signup, and logout flows using Supabase Auth. We'll create separate flows for Contractors (who need to submit credentials) and Clients (who can just submit a request).
+
+How we will do it:
+To keep things clean, we will use Supabase Migrations. Instead of clicking buttons in the Supabase dashboard (which is hard to track and undo), we will write .sql files locally in VS Code and push them to your database. This means you have a perfect record of every table you've ever created.
+
+profiles: The main ID card for everyone (Clients, Contractors, Admins). It automatically creates a profile the second someone signs up.
+
+categories & suburbs: The dropdowns for the search bar (e.g., "Plumber" in "Sandton").
+
+contractors: The core business listing. It tracks if they are on a trial, paused, or active.
+
+contractor_credentials: The filing cabinet where we store their uploaded IDs and trade certificates for you (the Admin) to review.
+
+service_requests & leads: When a client asks for a plumber, it creates a service_request. The system then matches them to contractors and creates leads for those contractors to see.
+
+subscriptions: Where we track Yoco billing status.
+
+Row Level Security (RLS) fixes this. It is a set of rules attached directly to the database tables. For example:
+
+Rule for Credentials: "A contractor can only see their own ID document. An Admin can see all of them. The public can see none of them."
+
+Rule for Profiles: "Anyone can see a contractor's business name, but only the contractor can change their phone number."
+
+Rule for Leads: "A contractor can only see leads assigned specifically to them."

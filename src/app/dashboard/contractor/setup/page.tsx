@@ -15,12 +15,12 @@ export default async function ContractorSetupPage() {
 
   return (
     <div className="max-w-2xl mx-auto p-8">
-      <button type="submit"
-          className="bg-blue-600 text-white rounded-md px-4 py-3 font-bold hover:bg-blue-700 mt-4">
-        <Link href="/dashboard" className="text-blue-500 hover:underline mb-6 inline-block">
-          ← Back to Dashboard
-        </Link>
-      </button>
+      <Link
+        href="/dashboard"
+        className="inline-flex items-center bg-blue-600 text-white rounded-md px-4 py-3 font-bold hover:bg-blue-700 mt-4 mb-6"
+      >
+        ← Back to Dashboard
+      </Link>
       <div className="bg-white border rounded-lg p-8 shadow-sm">
         <h1 className="text-2xl font-bold mb-6">Setup Your Contractor Profile</h1>
         
