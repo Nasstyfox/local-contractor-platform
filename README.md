@@ -1,36 +1,89 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ProFind — Local Contractor Platform
 
-## Getting Started
+Next.js application that helps clients find trusted local contractors and helps contractors get verified, receive leads, and manage subscriptions.
 
-First, run the development server:
+## Purpose
+
+- Clients search by service category and suburb, view profiles, and submit service requests.
+- Contractors complete profiles, upload verification documents, manage leads, and subscribe (Paystack).
+- Admins search and review users and contractor status.
+
+## Main features
+
+- Public directory search (trial/active contractors; featured sorting)
+- Supabase Auth (signup with role, login, password recovery)
+- Role-based dashboards (client, contractor, admin)
+- Service requests → leads workflow
+- Contractor document verification UI
+- Paystack billing UI for standard / featured plans
+
+Details and status: [docs/07_FEATURES_AND_FUNCTIONALITY.md](docs/07_FEATURES_AND_FUNCTIONALITY.md).
+
+## Technology stack
+
+| Area | Choice |
+|---|---|
+| Framework | Next.js 15 (App Router), React 19, TypeScript |
+| Styling | Tailwind CSS |
+| Backend | Supabase Auth + Postgres |
+| Payments | Paystack (`@paystack/inline-js`) |
+| Validation | Zod (environment) |
+| Package manager | pnpm |
+
+Full list: [docs/02_TECH_STACK.md](docs/02_TECH_STACK.md).
+
+## Architecture overview
+
+Server Components and Server Actions talk to Supabase. Middleware refreshes the session and redirects unauthenticated users away from `/dashboard`. See [docs/03_ARCHITECTURE.md](docs/03_ARCHITECTURE.md).
+
+## Database
+
+Postgres schema in `supabase/migrations/_initial_schema.sql` (profiles, contractors, categories, suburbs, credentials, service_requests, leads, subscriptions, enums and triggers). See [docs/04_DATABASE.md](docs/04_DATABASE.md).
+
+**Note:** Some column names still reference Yoco; the running integration uses Paystack.
+
+## Setup
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+# create .env.local — see docs/06_SETUP_AND_INSTALLATION.md
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Required env vars are defined and validated in `src/lib/env.ts`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+pnpm dev
+pnpm build
+pnpm start
+pnpm lint
+```
 
-## Learn More
+## Testing
 
-To learn more about Next.js, take a look at the following resources:
+No dedicated test suite is configured yet. Use `pnpm lint` and `pnpm build`. See [docs/09_TESTING.md](docs/09_TESTING.md).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Current status
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Multi-role product flows are implemented. Harden RLS, admin authorisation, and payment verification before production. Known issues: [docs/12_KNOWN_ISSUES.md](docs/12_KNOWN_ISSUES.md).
 
-## Deploy on Vercel
+## Documentation
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Doc | Description |
+|---|---|
+| [AI_PROJECT_CONTEXT.md](AI_PROJECT_CONTEXT.md) | AI handover / project memory |
+| [AGENTS.md](AGENTS.md) | Agent instructions (+ Next.js rules block) |
+| [docs/01_PROJECT_OVERVIEW.md](docs/01_PROJECT_OVERVIEW.md) | Overview |
+| [docs/02_TECH_STACK.md](docs/02_TECH_STACK.md) | Stack |
+| [docs/03_ARCHITECTURE.md](docs/03_ARCHITECTURE.md) | Architecture |
+| [docs/04_DATABASE.md](docs/04_DATABASE.md) | Database |
+| [docs/05_API_DOCUMENTATION.md](docs/05_API_DOCUMENTATION.md) | Integrations / actions |
+| [docs/06_SETUP_AND_INSTALLATION.md](docs/06_SETUP_AND_INSTALLATION.md) | Setup |
+| [docs/07_FEATURES_AND_FUNCTIONALITY.md](docs/07_FEATURES_AND_FUNCTIONALITY.md) | Features |
+| [docs/08_SECURITY.md](docs/08_SECURITY.md) | Security |
+| [docs/09_TESTING.md](docs/09_TESTING.md) | Testing |
+| [docs/10_DEPLOYMENT.md](docs/10_DEPLOYMENT.md) | Deployment |
+| [docs/11_CHANGELOG.md](docs/11_CHANGELOG.md) | Changelog |
+| [docs/12_KNOWN_ISSUES.md](docs/12_KNOWN_ISSUES.md) | Known issues |
