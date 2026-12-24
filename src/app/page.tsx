@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import SuburbSearch from '@/components/SuburbSearch'
+import { toRelationArray } from '@/lib/relation-utils'
 
 export default async function HomePage({
   searchParams,
@@ -8,13 +9,108 @@ export default async function HomePage({
   searchParams: Promise<{ category?: string; suburb?: string }>
 }) {
   const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  let isClient = false
+
+  if (user) {
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .maybeSingle()
+
+    if (profileError) throw new Error('Unable to verify account role.')
+    isClient = profile?.role === 'client'
+  }
+
+  if (!isClient) {
+    const { data: contractors, error } = await supabase
+      .from('contractors')
+      .select(`
+        id,
+        business_name,
+        is_featured,
+        contractor_categories!inner(categories(name)),
+        contractor_suburbs!inner(suburbs(city))
+      `)
+      .in('status', ['trial', 'active'])
+      .order('is_featured', { ascending: false })
+      .order('status', { ascending: true })
+
+    if (error) throw new Error('Unable to load public contractor cards.')
+
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <div className="bg-blue-900 px-4 py-16 text-center text-white">
+          <h1 className="mb-4 text-4xl font-extrabold tracking-tight md:text-5xl">Find Trusted Local Pros</h1>
+          <p className="mb-8 text-lg text-blue-100">Browse local services and general service areas.</p>
+          <div className="flex justify-center gap-4">
+            {user ? (
+              <Link href="/dashboard" className="rounded-lg bg-white px-8 py-2.5 font-bold text-blue-900 hover:bg-gray-100">
+                Go to Dashboard
+              </Link>
+            ) : (
+              <>
+                <Link href="/login" className="rounded-lg border border-white/30 bg-white/10 px-8 py-2.5 font-medium text-white hover:bg-white/20">
+                  Log In
+                </Link>
+                <Link href="/signup" className="rounded-lg bg-white px-8 py-2.5 font-bold text-blue-900 hover:bg-gray-100">
+                  Sign Up
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+
+        <section className="mx-auto max-w-6xl px-4 py-12">
+          <h2 className="mb-8 text-2xl font-bold text-gray-800">Available contractors</h2>
+
+          {!contractors?.length ? (
+            <div className="rounded-xl border border-gray-200 bg-white py-16 text-center shadow-sm">
+              <p className="text-lg text-gray-500">No contractors are available to display.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {contractors.map((contractor) => {
+                const services = Array.from(new Set(
+                  contractor.contractor_categories
+                    .flatMap((association) => toRelationArray(association.categories).map((category) => category.name))
+                    .filter((name): name is string => typeof name === 'string')
+                ))
+                const cities = Array.from(new Set(
+                  contractor.contractor_suburbs
+                    .flatMap((association) => toRelationArray(association.suburbs).map((suburb) => suburb.city))
+                    .filter((city): city is string => typeof city === 'string')
+                ))
+
+                return (
+                  <article key={contractor.id} className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+                    {contractor.is_featured && (
+                      <span className="mb-3 inline-block rounded-md bg-purple-100 px-2.5 py-1 text-xs font-bold text-purple-800">
+                        FEATURED PRO
+                      </span>
+                    )}
+                    <h3 className="mb-2 text-xl font-bold text-gray-900">{contractor.business_name}</h3>
+                    <p className="text-sm text-gray-600">{services.join(', ')}</p>
+                    <p className="mt-2 text-sm text-gray-500">{cities.join(', ')}</p>
+                  </article>
+                )
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+    )
+  }
+
   const params = await searchParams
+  const [{ data: categories, error: categoriesError }, { data: suburbs, error: suburbsError }] = await Promise.all([
+    supabase.from('categories').select('*').order('name'),
+    supabase.from('suburbs').select('*').order('name'),
+  ])
 
-  // Fetch categories and suburbs
-  const { data: categories } = await supabase.from('categories').select('*').order('name')
-  const { data: suburbs } = await supabase.from('suburbs').select('*').order('name')
+  if (categoriesError || suburbsError) throw new Error('Unable to load search catalogues.')
 
-  // Build the query
   let query = supabase
     .from('contractors')
     .select(`
@@ -38,7 +134,9 @@ export default async function HomePage({
     query = query.eq('contractor_suburbs.suburb_id', params.suburb)
   }
 
-  const { data: contractors } = await query
+  const { data: contractors, error } = await query
+
+  if (error) throw new Error('Unable to search contractors.')
 
   return (
     <div className="min-h-screen bg-gray-50">

@@ -1,10 +1,10 @@
 ---
 title: System Analysis and Risks
 status: Draft
-version: 0.2
+version: 0.4
 owner: Project owner
 last_updated: 2026-12-18
-related: FR-001–FR-023, NFR-001–NFR-007, D-01–D-13
+related: FR-001–FR-024, NFR-001–NFR-007, D-01–D-22
 supersedes:
 superseded_by:
 ---
@@ -16,8 +16,8 @@ The owner confirmed the product rules in the [living log](../00-Project-Context/
 ## Roles and access
 
 - **Signed-out visitor:** sees minimal contractor cards only; cannot search, open profiles, or request work.
-- **Client:** signs in with email/password; can search, inspect profiles, submit requests, approve contact release, hire one contractor, and see their own job state. Their phone is collected at contact approval.
-- **Contractor:** signs in with email/password, provides verified WhatsApp before first lead, manages a business listing/service areas and private verification documents, responds to assigned leads, and confirms completion.
+- **Client:** must be at least 18 and self-attest during signup; signs in with email/password and can search, inspect profiles, submit requests, approve contact release, hire one contractor, and see their own job state. Their phone is collected at contact approval.
+- **Contractor:** must be at least 18 and self-attest during signup; signs in with email/password, provides verified WhatsApp before first lead, manages a business listing/service areas and private verification documents, responds to assigned leads, and confirms completion.
 - **Administrator:** initially the project owner. Reviews contractor verification, reported abuse patterns, and erroneous WorkNass billing. Does not arbitrate service quality, contractor-client payments, or disputed cancellations.
 
 The present repository and live database authorization policies have not been comprehensively re-audited for the replacement requirements. Current implementation behavior must not be assumed to satisfy these rules.
@@ -26,15 +26,15 @@ The present repository and live database authorization policies have not been co
 
 ### Contractor verification
 
-Register as an individual/sole trader or company → provide ID/passport and, for companies, registration details/proof → provide trade credentials where legally required → admin review → contractor-visible status → approved contractor becomes eligible. Rejection permits resubmission; approval locks documents. Admin-requested re-verification hides the contractor until approval. Retention and legally required document checklist remain unresolved.
+Register as an individual/sole trader or company (18+) → provide ID/passport and, for companies, registration details/proof → provide trade credentials where legally required → admin review → contractor-visible status → approved contractor becomes eligible. Rejection permits resubmission; approval locks documents. Admin-requested re-verification hides the contractor until approval. Do not collect real documents until applicable requirements and retention, access, and deletion rules are verified; synthetic/test documents may be used during development.
 
 ### Client request and contact
 
-Signed-in client chooses service and city/suburb → provides required description and optional photos/budget/timing → request is sent to up to 3 matching contractors → 24-hour response/approval windows and replacement candidates apply, capped at 9 invitations → contractor accepts → client approves contact sharing with up to 3 accepted contractors → share both phone numbers and request details → client selects one contractor with Hire. Clients without WhatsApp see a dashboard status indicator but receive no WhatsApp message.
+Signed-in adult client chooses service and city/suburb → provides required description and optional photos/budget/timing → request is sent to up to 3 matching contractors → the contractor's 24-hour response window begins when the messaging provider accepts the invitation; the client approval window remains 24 hours after contractor acceptance; replacement candidates are capped at 9 invitations → client approves contact sharing with up to 3 accepted contractors → share both phone numbers and request details → client selects one contractor with Hire. Clients without WhatsApp see a dashboard status indicator but receive no WhatsApp message.
 
 ### Job and payment
 
-Hire creates an active assigned job → contractor and client communicate/quote directly by WhatsApp or phone and settle job payment directly → either party may confirm completion → completion confirmation triggers the WorkNass success-fee rule, even if disputed. No response alone is not success; after 2 days, send a neutral reminder if the client has not responded. Client without WhatsApp has no rating/dispute/report channel; contractor confirmation is relied upon.
+Hire creates an active assigned job → contractor and client communicate/quote directly by WhatsApp or phone and settle job payment directly → either party may confirm completion → completion confirmation triggers the WorkNass success-fee rule, even if disputed. A success at or after 696 full elapsed hours since the most recent confirmed R150 payment triggers another fee; only one unpaid fee may be outstanding. No response alone is not success; after 2 days, send a neutral reminder if the client has not responded. Client without WhatsApp has no rating/dispute/report channel; contractor confirmation is relied upon.
 
 ### Cancellation and availability
 
@@ -64,22 +64,22 @@ The current SQL baseline does not establish a safe production model for these do
 
 | Risk | Impact | Mitigation / evidence needed |
 |---|---|---|
-| Owner does not plan qualified legal/privacy review despite ID collection and WhatsApp processing. | Potential unlawful or unfair collection/use, unclear user rights, and unresolved retention/deletion obligations. | Record as a high-risk launch gap; do not claim compliance. Obtain owner risk direction and define data lifecycle/consent before real document collection. |
+| Owner does not plan qualified legal/privacy review despite ID collection and WhatsApp processing. | Potential unlawful or unfair collection/use, unclear user rights, and unresolved retention/deletion obligations. | Keep this a high-risk launch gap; do not claim compliance. Do not collect real identity/trade documents until applicable requirements and retention, access, and deletion rules are verified. |
 | Clients without WhatsApp cannot rate, dispute, or report. | Contractor-only evidence may be incomplete or biased; abusive or erroneous completion reports may go unchallenged. | Accepted by owner for now; document clearly, keep contractor confirmation auditable, and revisit before launch. |
 | Direct job payments and success reporting can be bypassed. | WorkNass may miss fee-triggering jobs and cannot verify price/payment. | Owner accepts this model; use tracked hire, clear contractor terms, confirmations, rating, and abuse review without claiming bypass can be prevented. |
-| Nationwide category/location coverage lacks an approved catalogue and data source. | Poor matching, missing locations, licence obligations, and ongoing admin burden. | Draft categories for owner review; research a reliable licensed location source and maintenance plan. |
-| Day-29 repeat-fee/payment behavior is sensitive to duplicate events and boundary interpretation. | Duplicate or mistimed contractor charges and visibility changes. | Define exact time boundary and idempotent provider event handling in design; test payment-state transitions. |
+| Nationwide location coverage lacks an approved source; regulated-trade requirements need verification. | Poor matching, missing locations, licence obligations, and ongoing admin burden. | Category groups are accepted as a design baseline. Keep the data source unapproved until licensing, provenance, coverage, maintenance, and qualification requirements are verified. |
+| Repeat-fee/payment behavior is sensitive to duplicate events and boundary interpretation. | Duplicate or mistimed contractor charges and visibility changes. | Apply the 696-hour threshold, maintain one outstanding fee, and process provider events idempotently; test payment-state transitions. |
 | Existing code, SQL baseline, and intended replacement model differ. | Unsafe migrations, failed flows, or access-control defects. | Preserve app as prototype; inspect local code and production schema/data before migration; backup and review rollback plan. |
 | Disputed cancellation remains open until mutual agreement. | Contractor may be visible but unable to accept work for an indefinite period. | Make status and next action explicit to both parties; owner chose no admin outcome decision. |
-| WorkNass brand availability and launch success criteria are unresolved. | Brand conflict and inability to measure launch outcome. | Verify name/domain and set measurable targets before public launch. |
-| Official WhatsApp API integration has no provider/cost plan yet. | Integration delays, template/consent constraints, and operating costs. | Defer provider/setup/cost research until design, as requested. |
+| WorkNass brand availability and numeric launch targets are unresolved. | Brand conflict and inability to measure launch outcome. | Verify name/domain before public launch; set numeric targets during pilot planning and instrument outcomes beforehand. |
+| Official WhatsApp API integration has no provider/cost plan yet. | Integration delays, template/consent constraints, and operating costs. | Defer provider/setup/cost research to integration planning, as requested. |
 | Supabase service availability previously disrupted auth and document access. | Repeat outage may block sign-in and workflows. | Preserve the incident record; define availability monitoring and recovery in operations design. |
 
 ## Remaining analysis and design work
 
-- Draft the nationwide category list; research source/licence and maintenance for metro/suburb data.
-- Convert requirements into reviewed journeys, state machines, failure paths, admin workflows, and a design traceability map.
+- The initial broad category baseline is accepted; verify regulated-trade requirements and research licensing/coverage/maintenance for metro/suburb data.
+- Review the replacement design draft, refine any needed journeys, state machines, failure paths, admin workflows, and approve the design before implementation.
 - Define document data lifecycle, user rights, messaging consent, and retention; legal/privacy review is not planned and remains a high risk.
-- At the design stage, assess WhatsApp Business API provider/setup/cost and the existing Paystack integration against the approved rules.
+- During integration planning, assess WhatsApp Business API provider/setup/cost and redesign the existing Paystack integration against the approved rules.
 - After design and explicit authorization, inventory the current production schema/data read-only; verify data classification and prepare backup/rollback before any migration.
 - Define security tests for roles, private documents, contact release, matching, cancellations, flags, and payment callbacks.

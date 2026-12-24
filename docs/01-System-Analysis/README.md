@@ -1,7 +1,7 @@
 ---
 title: System Analysis Index
 status: Draft
-version: 0.2
+version: 0.4
 owner: Project owner
 last_updated: 2026-12-18
 related: requirements.md, analysis-and-risks.md, category-catalogue-assumptions.md
@@ -17,6 +17,6 @@ Reading order: `requirements.md`, then `analysis-and-risks.md`.
 
 | Document | Status | Version | Last updated | Summary |
 |---|---|---|---|---|
-| `requirements.md` | Draft | 0.2 | 2026-12-18 | Owner-confirmed discovery requirements for the WorkNass replacement MVP; design and release approval pending. |
-| `analysis-and-risks.md` | Draft | 0.2 | 2026-12-18 | Replacement flows, current-source evidence, design implications, and updated privacy/payment/location risks. |
-| `category-catalogue-assumptions.md` | Draft | 0.1 | 2026-12-18 | Proposed service taxonomy and researched location-data candidates; all remain assumptions pending owner and licence review. |
+| `requirements.md` | Draft | 0.4 | 2026-12-18 | Owner-confirmed requirements including age self-attestation, invitation timing, fee boundary, and real-document collection gate; phased implementation approved. |
+| `analysis-and-risks.md` | Draft | 0.4 | 2026-12-18 | Replacement flows, current-source evidence, and current privacy, payment, and location risks. |
+| `category-catalogue-assumptions.md` | Draft | 0.2 | 2026-12-18 | Owner-accepted initial service-category baseline; location sources remain unapproved pending verification. |

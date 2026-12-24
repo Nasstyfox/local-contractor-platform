@@ -4,10 +4,12 @@ import { useState, useRef, useEffect } from 'react'
 
 export default function SuburbSearch({ 
   suburbs, 
-  defaultValue = '' 
+  defaultValue = '',
+  required = false,
 }: { 
   suburbs: { id: string, name: string, city: string }[],
-  defaultValue?: string 
+  defaultValue?: string,
+  required?: boolean,
 }) {
   const [query, setQuery] = useState('')
   const [isOpen, setIsOpen] = useState(false)
@@ -49,9 +51,10 @@ export default function SuburbSearch({
         onChange={(e) => {
           setQuery(e.target.value)
           setIsOpen(true)
-          if (e.target.value === '') setSelectedId('') // Clear selection if input is cleared
+          setSelectedId('')
         }}
         onFocus={() => setIsOpen(true)}
+        required={required}
         className="w-full border border-gray-300 p-3 rounded-lg text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
 

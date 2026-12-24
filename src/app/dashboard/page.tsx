@@ -4,11 +4,13 @@ import { closeLead } from './actions'
 import PaystackButton from './contractor/billing/PaystackButton'
 import Link from 'next/link'
 import SuburbSearch from '@/components/SuburbSearch'
+import WorkNassInvitations, { type WorkNassContractorInvitation } from './contractor/WorkNassInvitations'
+import { isLocalWorkNassRequestFlowEnabled } from '@/lib/worknass-feature-flags'
 
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string; suburb?: string; q?: string; role?: string }>
+  searchParams: Promise<{ category?: string; suburb?: string; q?: string; role?: string; error?: string; invitation?: string }>
 }) {
   const supabase = await createClient()
   const params = await searchParams
@@ -16,10 +18,12 @@ export default async function DashboardPage({
   
   if (authError || !user) redirect('/login')
 
+  const workNassFlowEnabled = isLocalWorkNassRequestFlowEnabled
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
 
   let contractor = null
   let leads: any[] = []
+  let workNassInvitations: WorkNassContractorInvitation[] = []
   let clientRequests: any[] = []
   
   let categories: any[] = []
@@ -33,20 +37,26 @@ export default async function DashboardPage({
     contractor = data
 
     if (contractor) {
-      const { data: leadsData } = await supabase
-        .from('leads')
-        .select(`
-          id, status, created_at,
-          service_requests (
-            guest_name, guest_email, guest_phone, description,
-            categories (name), suburbs (name)
-          )
-        `)
-        .eq('contractor_id', user.id)
-        .neq('status', 'closed') // <--- Hides completed leads
-        .order('created_at', { ascending: false })
-      
-      if (leadsData) leads = leadsData
+      if (workNassFlowEnabled) {
+        const { data, error } = await supabase.rpc('worknass_get_contractor_invitations')
+        if (error) throw new Error('Unable to load WorkNass invitations.')
+        workNassInvitations = data ?? []
+      } else {
+        const { data: leadsData } = await supabase
+          .from('leads')
+          .select(`
+            id, status, created_at,
+            service_requests (
+              guest_name, guest_email, guest_phone, description,
+              categories (name), suburbs (name)
+            )
+          `)
+          .eq('contractor_id', user.id)
+          .neq('status', 'closed')
+          .order('created_at', { ascending: false })
+
+        if (leadsData) leads = leadsData
+      }
     }
   }
 
@@ -57,11 +67,19 @@ export default async function DashboardPage({
     categories = cats || []
     suburbs = subs || []
 
-    const { data: requestsData } = await supabase
-      .from('service_requests')
-      .select('id')
-      .eq('client_id', user.id)
-    clientRequests = requestsData || []
+    if (workNassFlowEnabled) {
+      const { data: requestsData, error } = await supabase.rpc('worknass_get_client_requests')
+      if (error) throw new Error('Unable to count WorkNass requests.')
+      clientRequests = Array.from(new Set(
+        (requestsData ?? []).map((request: { request_id: string }) => request.request_id)
+      ))
+    } else {
+      const { data: requestsData } = await supabase
+        .from('service_requests')
+        .select('id')
+        .eq('client_id', user.id)
+      clientRequests = requestsData || []
+    }
 
     let query = supabase
       .from('contractors')
@@ -123,6 +141,17 @@ export default async function DashboardPage({
           </form>
         </div>
       </div>
+
+      {params.error === 'invitation' && (
+        <p role="alert" className="mb-6 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+          We could not update that invitation. It may have already been answered; refresh the dashboard and try again.
+        </p>
+      )}
+      {params.invitation === 'responded' && (
+        <p role="status" className="mb-6 rounded-md border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">
+          Your invitation response was recorded.
+        </p>
+      )}
 
       {/* --- ADMIN VIEW --- */}
       {profile?.role === 'admin' && (
@@ -280,7 +309,10 @@ export default async function DashboardPage({
                 <span className="text-gray-400 group-hover:text-blue-600 group-hover:translate-x-1 transition-all">→</span>
               </Link>
 
-              {/* Card 4: The Daily Grind (Leads) */}
+              {workNassFlowEnabled ? (
+                <WorkNassInvitations invitations={workNassInvitations} />
+              ) : (
+              /* Legacy leads remain visible only while the local v2 feature flag is off. */
               <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
                 <div className="flex justify-between items-center mb-4">
                   <h2 className="text-lg font-bold text-gray-800">Your Job Leads</h2>
@@ -329,6 +361,7 @@ export default async function DashboardPage({
                   </ul>
                 )}
               </div>
+              )}
             </div>
           )}
         </>

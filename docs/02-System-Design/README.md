@@ -1,7 +1,7 @@
 ---
 title: System Design Index
 status: Draft
-version: 0.2
+version: 0.5
 owner: Project owner / technical lead
 last_updated: 2026-12-18
 related:
@@ -13,8 +13,9 @@ superseded_by:
 
 Purpose: Technical and interaction designs describing how the confirmed requirements will be met.
 Process phase(s): Phase 3
-Reading order: Design documents will be added after requirements review, catalogue research, and authorized schema/data inspection planning.
+Reading order: Start with the initial replacement design and [diagram plan](diagram-plan.md), then review the catalogue assumptions and requirements. The production schema has received two separately authorized additive lifecycle migrations; the full schema/data inventory remains incomplete, and any further production changes require separate authorization.
 
 | Document | Status | Version | Last updated | Summary |
 |---|---|---|---|---|
-| No design documents yet | — | — | 2026-12-18 | Product rules are confirmed as a documentation basis; architecture, ERD, API/provider details, state models, and migration plan are not approved. |
+| `replacement-mvp-design.md` | Approved | 0.3 | 2026-12-18 | Approved baseline for phased local implementation; production database, real-document, location-source, and release gates remain in force. |
+| `diagram-plan.md` | Draft | 1.0 | 2026-12-18 | Recommends a 10-diagram system-design set, identifies existing diagrams, and describes remaining diagrams and the separate UI/UX artifact. |

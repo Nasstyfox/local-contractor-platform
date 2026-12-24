@@ -24,6 +24,10 @@ export async function login(formData: FormData) {
 }
 
 export async function signup(formData: FormData) {
+  if (formData.get('adult_confirmation') !== 'confirmed') {
+    redirect('/signup?error=age')
+  }
+
   const supabase = await createClient()
 
   const data = {
@@ -41,7 +45,7 @@ export async function signup(formData: FormData) {
 
   if (error) {
     console.log("Signup Error:", error.message)
-    redirect('/signup?message=Could not authenticate user')
+    redirect('/signup?error=signup')
   }
 
   revalidatePath('/', 'layout')

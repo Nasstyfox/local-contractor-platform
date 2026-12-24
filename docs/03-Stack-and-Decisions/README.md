@@ -1,7 +1,7 @@
 ---
 title: Stack and Decisions Index
 status: Draft
-version: 0.2
+version: 0.3
 owner: Project owner / technical lead
 last_updated: 2026-12-18
 related: stack-register.md
@@ -17,4 +17,4 @@ Reading order: `stack-register.md`; see the living log before relying on any unr
 
 | Document | Status | Version | Last updated | Summary |
 |---|---|---|---|---|
-| `stack-register.md` | Draft | 0.2 | 2026-12-18 | Existing stack evidence separated from confirmed payment/messaging direction and deferred provider research. |
+| `stack-register.md` | Draft | 0.3 | 2026-12-18 | Existing technology evidence and owner-approved replacement stack baseline, with provider and production configuration still open. |

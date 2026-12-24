@@ -3,8 +3,16 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import SuburbSearch from '@/components/SuburbSearch'
 import { broadcastRequest } from './actions'
+import { createWorkNassRequest } from './worknass-actions'
+import { isLocalWorkNassRequestFlowEnabled } from '@/lib/worknass-feature-flags'
 
-export default async function NewRequestPage() {
+export default async function NewRequestPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string | string[] }>
+}) {
+  const { error } = await searchParams
+  const workNassFlowEnabled = isLocalWorkNassRequestFlowEnabled
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -20,11 +28,25 @@ export default async function NewRequestPage() {
           ← Back to Dashboard
         </Link>
         <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">Submit a New Request</h1>
-        <p className="text-gray-500 mt-1">Broadcast your job to all matching contractors in your area.</p>
+        <p className="text-gray-500 mt-1">
+          {workNassFlowEnabled
+            ? 'Your request will be shared with up to three eligible local contractors.'
+            : 'Broadcast your job to all matching contractors in your area.'}
+        </p>
       </div>
 
       <div className="bg-white border border-gray-200 rounded-xl p-6 md:p-8 shadow-sm">
-        <form action={broadcastRequest} className="flex flex-col gap-6">
+        <form action={workNassFlowEnabled ? createWorkNassRequest : broadcastRequest} className="flex flex-col gap-6">
+          {error === 'selection' && (
+            <p role="alert" className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+              Choose a service and select a suburb from the suggestions before submitting.
+            </p>
+          )}
+          {error === 'submit' && (
+            <p role="alert" className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+              We could not submit your request. Please try again or contact support.
+            </p>
+          )}
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
@@ -39,7 +61,7 @@ export default async function NewRequestPage() {
 
             <div>
               <label className="block text-sm font-bold text-gray-700 mb-2">Where do you need it?</label>
-              <SuburbSearch suburbs={suburbs || []} />
+              <SuburbSearch suburbs={suburbs || []} required />
             </div>
           </div>
 
@@ -65,14 +87,18 @@ export default async function NewRequestPage() {
 
           <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 flex gap-3 text-sm text-blue-800">
             <span className="text-xl">💡</span>
-            <p>By submitting this request, it will immediately be sent to all verified contractors matching your trade and area. They will contact you directly via phone or WhatsApp.</p>
+            <p>
+              {workNassFlowEnabled
+                ? 'Your details stay private while up to three suitable contractors respond. You decide whether to approve contact sharing and hire.'
+                : 'By submitting this request, it will immediately be sent to all matching contractors in your area.'}
+            </p>
           </div>
 
           <button 
             type="submit" 
             className="bg-blue-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-blue-700 transition-colors mt-2"
           >
-            Broadcast Request to Contractors
+            {workNassFlowEnabled ? 'Send Request' : 'Broadcast Request to Contractors'}
           </button>
         </form>
       </div>

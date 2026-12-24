@@ -10,14 +10,22 @@ export async function broadcastRequest(formData: FormData) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const category_id = formData.get('category') as string
-  const suburb_id = formData.get('suburb') as string
+  const categoryValue = formData.get('category')
+  const suburbValue = formData.get('suburb')
   const description = formData.get('description') as string
   const urgency = formData.get('urgency') as string
 
-  if (!category_id || !suburb_id) {
-    throw new Error('Category and Suburb are required.')
+  if (
+    typeof categoryValue !== 'string' ||
+    !categoryValue.trim() ||
+    typeof suburbValue !== 'string' ||
+    !suburbValue.trim()
+  ) {
+    redirect('/dashboard/client/request?error=selection')
   }
+
+  const category_id = categoryValue
+  const suburb_id = suburbValue
 
   // 1. Get the client's profile to grab their name/phone for the lead
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).single()
